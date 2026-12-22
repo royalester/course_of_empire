@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course of Empire engine</title>
+<meta name="claude:search" content="An interactive explainer of how The Course of Empire scroll site animates: drag a timeline scrubber to watch the camera path, film, paintings, hall lights, fog and sound levels change. Includes live demos of the ragged blot reveal and of how the film's first frames sit on the painting, plus a list of every asset with its size. Dark museum styling, like a technical breakdown of a scrollytelling WebGL site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;500&family=Geist:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f0b08;--bg2:#17120d;--ink:#fbf8ee;--mut:rgba(251,248,238,.66);--dim:rgba(251,248,238,.4);--rule:rgba(251,248,238,.16);--sky:#8fbcf0;--warm:#f0b27a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;font-weight:300;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Unicase",Georgia,serif;font-weight:500;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:22px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--sky)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;color:var(--warm);overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.lede{color:var(--mut);font-size:17px}
+.scroll{overflow-x:auto;display:flex;gap:22px;border-bottom:1px solid var(--rule);padding:12px max(5vw,16px);position:sticky;top:0;background:rgba(15,11,8,.94);z-index:5}
+.scroll a{flex:none;color:var(--mut);text-decoration:none;font-size:14px;padding:6px 0}
+.scroll a:hover,.scroll a:focus-visible{color:var(--ink)}
+@media(max-width:900px){.scroll{position:static}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.stagebox{background:#0a0806;border:1px solid var(--rule);border-radius:6px;padding:14px}
+svg{display:block;width:100%;height:auto}
+.tl{position:relative;margin-top:14px}
+.segs{display:flex;height:34px;border-radius:4px;overflow:hidden}
+.segs div{display:flex;align-items:center;justify-content:center;font-size:13px;color:#0f0b08;font-weight:500;white-space:nowrap;overflow:hidden}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sky);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.now{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 10px}
+.now b{font-family:"Cormorant Unicase",Georgia,serif;font-weight:500;font-size:26px}
+.now span{color:var(--mut);font-size:14px}
+.cap{color:var(--mut);font-size:15px;min-height:3em}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.meters{display:grid;gap:9px}
+.m{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.m .bar{height:10px;background:rgba(251,248,238,.08);border-radius:5px;overflow:hidden}
+.m .bar i{display:block;height:100%;background:var(--sky);border-radius:5px;width:0}
+.m em{font-style:normal;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.m small{color:var(--dim);display:block;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.steps{display:grid;gap:0;counter-reset:s}
+.step{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:8px 28px;padding:20px 0;border-top:1px solid var(--rule)}
+.step h3{margin:0}.step .when{color:var(--dim);font-size:14px;margin-top:4px}
+.step p{margin:0 0 .6em}.step .src{font-size:13px;color:var(--dim)}
+@media(max-width:700px){.step{grid-template-columns:minmax(0,1fr)}}
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:auto;border-radius:4px;background:#000}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+figure{margin:0}figcaption{color:var(--dim);font-size:14px;margin-top:8px}
+.pair{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.assets{display:grid;gap:12px}
+.a{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:14px;align-items:center}
+.a .bar{height:14px;background:rgba(251,248,238,.07);border-radius:3px}
+.a .bar i{display:block;height:100%;border-radius:3px;background:var(--sky)}
+.a b{font-weight:400}.a small{display:block;color:var(--dim);font-size:13px}
+.a em{font-style:normal;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
+@media(max-width:600px){.a{grid-template-columns:minmax(0,1fr) 5em}.a .bar{grid-column:1/-1;order:3}}
+.note{font-size:13px;color:var(--dim)}
+.bin{display:flex;height:46px;border-radius:4px;overflow:hidden;font-size:13px;margin:10px 0 6px}
+.bin div{display:flex;align-items:center;justify-content:center;color:#0f0b08;font-weight:500;padding:0 6px;white-space:nowrap;overflow:hidden}
+footer{color:var(--dim);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:12px">
+  <div class="wrap">
+    <h1>How The Course of Empire moves</h1>
+    <p class="lede">The site doesn't play animations. Your scroll moves a playhead along a 60.68-second timeline, and every picture, text and sound level is a formula of where that playhead is. Drag it below. The values are worked out with the engine's own numbers from <code>public/js/hero3d.js</code>; the side view of the hall is a simplified drawing.</p>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#timeline">Timeline</a><a href="#playhead">Weighted scroll</a><a href="#steps">Each transition</a><a href="#blots">Blot reveal</a><a href="#register">Film on the painting</a><a href="#film">Film playback</a><a href="#sound">Sound</a><a href="#assets">Assets</a>
+</nav>
+
+<section class="band" id="timeline">
+  <div class="wrap grid2">
+    <div class="stagebox">
+      <svg id="side" viewBox="0 0 800 300" role="img" aria-label="Side view of the hall: the camera's path from the entrance, over the rope and through the frame into the painting">
+        <defs>
+          <linearGradient id="win" x1="0" x2="1"><stop offset="0" stop-color="#8fbcf0" stop-opacity=".35"/><stop offset="1" stop-color="#8fbcf0" stop-opacity="0"/></linearGradient>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+        <rect x="0" y="0" width="800" height="300" fill="#0a0806"/>
+        <rect id="beyond" x="700" y="20" width="100" height="230" fill="url(#win)"/>
+        <text x="750" y="40" text-anchor="middle" font-size="12" fill="#8fbcf0">film</text>
+        <line x1="20" y1="250" x2="700" y2="250" stroke="#6d6458" stroke-width="3"/>
+        <text x="30" y="272" font-size="12" fill="rgba(251,248,238,.5)">polished marble floor (mirrors the hall)</text>
+        <rect x="694" y="20" width="8" height="230" fill="#3a3129"/>
+        <rect x="686" y="70" width="16" height="126" fill="#b08a45"/>
+        <rect x="690" y="80" width="10" height="106" id="canvasRect" fill="#d9c9a5"/>
+        <text x="676" y="62" text-anchor="end" font-size="12" fill="rgba(251,248,238,.7)">painting in its frame</text>
+        <g stroke="#b08a45" stroke-width="3"><line x1="520" y1="250" x2="520" y2="205"/><line x1="580" y1="250" x2="580" y2="205"/></g>
+        <path d="M520 207 Q550 222 580 207" fill="none" stroke="#7a2a20" stroke-width="3"/>
+        <text x="550" y="196" text-anchor="middle" font-size="12" fill="rgba(251,248,238,.6)">rope</text>
+        <path id="pathIn" fill="none" stroke="#8fbcf0" stroke-width="2"/>
+        <path id="pathOut" fill="none" stroke="rgba(251,248,238,.5)" stroke-width="2" stroke-dasharray="5 6"/>
+        <text x="200" y="118" font-size="12" fill="#8fbcf0">way in: straight and level</text>
+        <text x="190" y="236" font-size="12" fill="rgba(251,248,238,.6)">way out: low over the floor, up over the rope</text>
+        <g id="cam"><circle r="9" fill="#fbf8ee"/><path d="M8 -6 L22 -12 L22 12 L8 6z" fill="#fbf8ee" opacity=".7"/></g>
+      </svg>
+      <div class="tl">
+        <div class="segs" id="segs"></div>
+        <label for="t" style="position:absolute;left:-9999px">Timeline position in seconds</label>
+        <input type="range" id="t" min="0" max="60.68" step="0.01" value="4.3">
+      </div>
+      <div class="now"><b id="segName"></b><span id="tNow"></span></div>
+      <p class="cap" id="segCap"></p>
+      <div class="btns">
+        <button id="play" type="button" aria-pressed="false">Play at scroll speed</button>
+        <button type="button" data-go="0.2">Hall</button><button type="button" data-go="4.3">Mid-flight</button><button type="button" data-go="8.6">Dive</button><button type="button" data-go="15">Chapter I</button><button type="button" data-go="27">Storm</button><button type="button" data-go="40">Moon</button><button type="button" data-go="46">Way out</button><button type="button" data-go="58">Rebuild</button>
+      </div>
+    </div>
+    <div>
+      <h2 style="font-size:28px">What the engine sets at this moment</h2>
+      <p class="lede" style="font-size:15px">Each bar is one value from <code>update()</code>. They only change with the playhead, which is why you can scroll backwards, stop halfway or jump, and the picture is always right.</p>
+      <div class="meters" id="meters"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="playhead">
+  <div class="wrap grid2">
+    <div>
+      <h2>Your scroll pulls the playhead; it doesn't drag it</h2>
+      <p>Each frame, the playhead closes part of the gap to your scroll position. The closing rate is <b>4 per second</b> in the hall, <b>2.3</b> inside the films and <b>2.6</b> in the last hall. Inside the films it is also capped at <b>3.4 timeline seconds per second</b>, so a hard flick still plays like a film instead of skipping through it.</p>
+      <p>The chart simulates a flick that jumps your scroll 10 seconds ahead at once. Jumps of more than 14 seconds, the logo and the chapter rail aren't held back at all.</p>
+      <p class="note">Code: <code>hero3d.js</code> lines 1173–1178.</p>
+    </div>
+    <figure>
+      <svg id="ease" viewBox="0 0 520 260" role="img" aria-label="After a 10-second flick, the playhead reaches the target in about a second in the hall, but takes about three seconds inside the films because of the speed cap"></svg>
+      <figcaption>The playhead after a flick of 10 timeline seconds, simulated at 60 frames a second.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="steps">
+  <div class="wrap">
+    <h2>Each transition, in order</h2>
+    <div class="steps" id="stepList"></div>
+  </div>
+</section>
+
+<section class="band alt" id="blots">
+  <div class="wrap demo">
+    <figure>
+      <canvas id="blot" width="480" height="270" aria-label="Desolation opening onto The Consummation of Empire in ragged blots"></canvas>
+      <figcaption>The same idea at thumbnail size: <i>Desolation</i> opening onto <i>The Consummation of Empire</i>.</figcaption>
+    </figure>
+    <div>
+      <h2>Revealed in blots, never faded</h2>
+      <p>The engine uses one technique three times: when you press Enter, when the painting comes alive, and when the hall is rebuilt. Each pixel gets a threshold, made of its distance from the centre plus a still noise "cloud". A level rises from 0 to 1, and each pixel switches once the level passes its threshold. That makes a ragged edge that spreads out in blots, with a thin warm line of light along it.</p>
+      <label for="lv">Level <span id="lvOut">0.45</span></label>
+      <input type="range" id="lv" min="0" max="1" step="0.005" value="0.45">
+      <div class="btns"><button type="button" id="blotPlay">Play the 1.9 s opening</button></div>
+      <p class="note" style="margin-top:12px">Formula from the screen shader, <code>hero3d.js</code> lines 830–837: <code>edge = distance × 1.26 + cloud × 0.62 − mix(0.13, 1.13, level)</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="register">
+  <div class="wrap demo">
+    <div>
+      <h2>The film starts as the painting itself</h2>
+      <p>The first 44 frames of film 1 show the painting from closer and closer. A table in the engine, <code>FILM_IN_PAINTING</code>, records which rectangle of the painting each of those frames shows. During the dive the engine picks the frame whose zoom matches the camera's and lays it over the canvas at exactly that rectangle. So the film moves because <i>you</i> move, and it never cuts to a different picture.</p>
+      <label for="fr">Film frame <span id="frOut">0</span> of 44: the camera has moved in <span id="zOut">0.98</span>×</label>
+      <input type="range" id="fr" min="0" max="44" step="0.5" value="24">
+      <p class="note">The rectangles are the engine's measurements, drawn on a thumbnail of the painting, so their placement is approximate.</p>
+    </div>
+    <div class="pair">
+      <figure><canvas id="regA" width="480" height="272"></canvas><figcaption>Painting, with the frame's rectangle</figcaption></figure>
+      <figure><canvas id="regB" width="320" height="180"></canvas><figcaption>What that film frame shows</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="film">
+  <div class="wrap">
+    <h2>A film is a single file of WebP frames</h2>
+    <p>Each chapter is one <code>.bin</code> file: a frame count, then a list of byte offsets, then the WebP images one after another. The browser downloads all three files behind the preloader. After that, frames are cut out of memory by offset and decoded only when needed.</p>
+    <div class="bin" role="img" aria-label="Layout of a film file: a 4-byte frame count, the offset table, then frames one after another">
+      <div style="flex:0 0 9%;background:#e8c98f">count</div><div style="flex:0 0 17%;background:#c9b48a">offsets</div><div style="flex:1;background:#8fbcf0">frame 0</div><div style="flex:1;background:#7fa9db">frame 1</div><div style="flex:1;background:#8fbcf0">frame 2</div><div style="flex:1;background:#7fa9db">…</div>
+    </div>
+    <p class="note">uint32 count · count + 1 uint32 offsets · WebP bytes</p>
+    <div class="steps" id="filmList" style="margin-top:18px"></div>
+  </div>
+</section>
+
+<section class="band" id="sound">
+  <div class="wrap">
+    <h2>Three loops, mixed by the playhead</h2>
+    <p>Noon, storm and night loop all the time. Each has a volume curve over the timeline, made of straight segments, and Web Audio eases towards it over about 0.2 s. Scrolling backwards plays the mix backwards. The line marks where the playhead above is.</p>
+    <figure>
+      <svg id="snd" viewBox="0 0 1000 220" role="img" aria-label="Volume of the noon, storm and night loops across the 60.68-second timeline"></svg>
+      <figcaption>Volume 0 to 1 over the timeline, from <code>SOUND_TRACKS</code> in <code>hero3d.js</code>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="assets">
+  <div class="wrap">
+    <h2>The assets: most of the weight is film</h2>
+    <p>56 files, all from <code>public/assets</code> and <code>public/js/vendor</code>. A computer downloads the HD films and a phone the 720p ones, never both. The noise behind the blots, the fog and the dust is generated in code, so no image file is needed for it.</p>
+    <div class="assets" id="assetList"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Explained from the source of <code>hero3d.js</code>, <code>hall.js</code>, <code>content3d.js</code> and <code>style.css</code> in this project. Paintings: Thomas Cole, <i>The Course of Empire</i>, 1833–36, public domain.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+const sstep = (a, b, v) => smooth(clamp((v - a) / (b - a)));
+const lerp = (a, b, t) => a + (b - a) * t;
+const run = (a, m0, m1) => { const a3 = a ** 3, a4 = a3 * a, a5 = a4 * a; return (a - 6 * a3 + 8 * a4 - 3 * a5) * m0 + (10 * a3 - 15 * a4 + 6 * a5) + (-4 * a3 + 7 * a4 - 3 * a5) * m1; };
+
+/* The timeline, rebuilt exactly as hero3d.js builds it */
+const RATE = { ch2: (f) => 1 + 1.2 * sstep(254, 290, f), ch3: (f) => 1 + 0.42 * (1 - sstep(0, 16, f)) };
+const SEGS = [
+  { id: 'hero', dur: 0.4, name: 'The hall at rest', col: '#a49a88', cap: 'The 3D hall with fog and dust. The mouse shifts the camera slightly for parallax; the first touch of scroll sets it off.' },
+  { id: 'in', dur: 8.6, name: 'Flight and dive', col: '#8fbcf0', cap: 'The camera runs straight at the painting while the lens widens 1× → 1.45×. Past the frame it keeps going into the canvas, and the film opens behind a ragged edge.' },
+  { id: 'ch1', from: 44, to: 351, origin: 20, name: 'I · Consummation', col: '#e8c98f', cap: 'Film 1 is scrubbed frame by frame: noon over the marble harbour, the conqueror on his elephant.' },
+  { id: 'ch2', from: 0, to: 290, name: 'II · Destruction', col: '#d0603f', cap: 'Film 2: the storm and the headless guardian. Near the end the film plays up to 2.2× faster so the pace holds across the join between clips.' },
+  { id: 'ch3', from: 0, to: 240, name: 'III · Desolation', col: '#7f9fc4', cap: 'Film 3: mist, then the last column under the moon. Its final frame keeps pulling back.' },
+  { id: 'out', dur: 5.5, name: 'Way out', col: '#5d6873', cap: 'The frozen last frame lines up with the Desolation painting, cross-fades into it, and the camera rolls back into the dimmed, ruined hall.' },
+  { id: 'finale', dur: 6.4, name: 'The ruined hall', col: '#4a4f55', cap: '“Every empire believes it is the exception.”, then the Watch again button. Scrolling is slowest here.' },
+  { id: 'return', dur: 5.5, name: 'Rebuild', col: '#b8ad99', cap: 'The painting turns back into The Consummation from the centre out, the lamps come back up and the fog returns. At the end the page jumps back to the top, unseen.' },
+];
+for (const g of SEGS) {
+  if (g.from == null) continue;
+  const rate = RATE[g.id] || (() => 1);
+  g.clock = new Float32Array(g.to - g.from + 1);
+  for (let i = 1; i < g.clock.length; i++) g.clock[i] = g.clock[i - 1] + 1 / rate(g.from + i - 0.5);
+  g.dur = g.clock[g.clock.length - 1] / 24;
+}
+let T = 0; for (const g of SEGS) { g.start = T; T += g.dur; }
+const secondsAt = (g, f) => { const c = g.clock, n = c.length - 1, i = Math.min(n - 1, Math.max(0, Math.floor(f))); return (c[i] + (c[i + 1] - c[i]) * (f - i)) / 24; };
+const at = (id, sec = 0) => { const g = SEGS.find((x) => x.id === id); return g.start + (g.clock ? secondsAt(g, Math.max(0, sec * 24 - (g.from - (g.origin ?? g.from)))) : sec); };
+const segAt = (t) => { for (const g of SEGS) if (t < g.start + g.dur) return g; return SEGS[SEGS.length - 1]; };
+
+const TRACKS = [
+  { name: 'Noon', col: '#e8c98f', pts: [[at('in', 2), 0], [at('in', 5.2), 1], [at('ch1', 9.5), 1], [at('ch1', 12.4), 0]] },
+  { name: 'Storm', col: '#d0603f', pts: [[at('ch1', 10.5), 0], [at('ch2', 0.3), 1], [at('ch2', 8.6), 1], [at('ch2', 10.1), 0.06], [at('ch3', 2.5), 0]] },
+  { name: 'Night', col: '#8fbcf0', pts: [[0, 0.6], [at('in', 2), 0.6], [at('in', 5.2), 0], [at('ch3', 3), 0], [at('ch3', 6.5), 1], [at('return', 1.5), 1], [T, 0.6]] },
+];
+const level = (p, t) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) { const [x0, y0] = p[i - 1], [x1, y1] = p[i]; return y0 + (y1 - y0) * (t - x0) / (x1 - x0 || 1); } return p[p.length - 1][1]; };
+
+/* What update() sets, for the values that don't depend on the screen size */
+function state(t) {
+  const g = segAt(t), u = clamp((t - g.start) / g.dur);
+  const s = { g, u, e: 0, dove: 0, live: 0, paint: 0, restore: 1, fog: 1, glow: 0 };
+  if (g.id === 'in') {
+    const fly = clamp(u / 0.68); s.dove = clamp((u - 0.68) / 0.32);
+    s.e = clamp(run(fly, 0.5, 1.1)); s.live = smooth(clamp((s.dove - 0.14) / 0.84));
+    s.fog = 1 - sstep(0.62, 0.96, fly); s.glow = sstep(0.6, 1, fly) * 0.5;
+  } else if (g.id.startsWith('ch')) { s.e = 1; s.live = 1; s.fog = 0; s.paint = g.id === 'ch1' ? 0 : 1; s.film = true; }
+  else if (g.id === 'out') { s.e = 1 - run(u, 0.4, 0); s.live = 1 - sstep(0.42, 0.86, u); s.paint = 1; s.restore = 0; s.fog = 0; }
+  else if (g.id === 'finale') { s.paint = 1; s.restore = 0; s.fog = 0; }
+  else if (g.id === 'return') { s.paint = 1 - sstep(0, 0.5, u); s.restore = sstep(0.14, 0.86, u); s.fog = sstep(0.5, 1, u); s.glow = Math.sin(Math.PI * clamp(u / 0.75)) * 0.3; }
+  s.lens = 1 + 0.45 * sstep(0.05, 0.95, s.e);
+  s.snd = TRACKS.map((k) => level(k.pts, t));
+  return s;
+}
+
+/* Side view */
+const X0 = 60, XW = 700, EYE = 165, AIM = 128, FLOOR = 250;
+const outY = (e) => { const line = lerp(EYE, AIM, e); const low = FLOOR - 26; const d = lerp(lerp(EYE, low, sstep(0, 0.2, e)), line, sstep(0.44, 0.95, e)); return d; };
+$('pathIn').setAttribute('d', `M${X0} ${EYE} L${XW} ${AIM} L790 ${AIM}`);
+$('pathIn').setAttribute('d', `M${X0} ${EYE} L${XW} ${AIM}`);
+{ let d = ''; for (let i = 0; i <= 60; i++) { const e = i / 60; d += (i ? 'L' : 'M') + (X0 + e * (XW - X0)).toFixed(1) + ' ' + outY(e).toFixed(1); } $('pathOut').setAttribute('d', d); }
+
+$('segs').innerHTML = SEGS.map((g) => `<div style="flex:${g.dur};background:${g.col}" title="${g.name}">${g.dur > 4 ? g.name.replace(/^.* · /, '') : ''}</div>`).join('');
+
+const METERS = [
+  ['e', 'Camera travel', 'hall entrance → frame'],
+  ['lens', 'Lens width', '1× → 1.45×'],
+  ['live', 'Film shown', 'painting → film'],
+  ['paint', 'Painting', 'Consummation → Desolation'],
+  ['restore', 'Hall lamps', 'ruin → lit'],
+  ['fog', 'Fog', ''],
+  ['s0', 'Noon loop', ''], ['s1', 'Storm loop', ''], ['s2', 'Night loop', ''],
+];
+$('meters').innerHTML = METERS.map(([k, n, h]) => `<div class="m"><span>${n}${h ? `<small>${h}</small>` : ''}</span><span class="bar"><i id="m_${k}"></i></span><em id="v_${k}"></em></div>`).join('');
+
+let tNow = 4.3;
+function draw(t) {
+  tNow = t; const s = state(t);
+  $('segName').textContent = s.g.name;
+  let extra = '';
+  if (s.g.clock) { const f = (() => { const c = s.g.clock, x = (t - s.g.start) * 24; let lo = 0, hi = c.length - 1; if (x >= c[hi]) return s.g.to; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (c[mid] <= x) lo = mid; else hi = mid; } return s.g.from + lo; })(); extra = ` · film frame ${f}`; }
+  $('tNow').textContent = `${t.toFixed(2)} s of ${T.toFixed(2)}${extra}`;
+  $('segCap').textContent = s.g.cap;
+  const vals = { e: s.e, lens: (s.lens - 1) / 0.45, live: s.live, paint: s.paint, restore: s.restore, fog: s.fog, s0: s.snd[0], s1: s.snd[1], s2: s.snd[2] };
+  for (const [k] of METERS) { $('m_' + k).style.width = (vals[k] * 100).toFixed(1) + '%'; $('v_' + k).textContent = k === 'lens' ? s.lens.toFixed(2) + '×' : vals[k].toFixed(2); }
+  let cx, cy;
+  if (s.film) { cx = 750; cy = AIM; }
+  else if (s.g.id === 'in') { cx = s.dove > 0 ? XW + s.dove * 50 : X0 + s.e * (XW - X0); cy = s.dove > 0 ? AIM : lerp(EYE, AIM, s.e); }
+  else if (s.g.id === 'out') { cx = X0 + s.e * (XW - X0); cy = outY(s.e); }
+  else { cx = X0; cy = EYE; }
+  $('cam').setAttribute('transform', `translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);
+  $('canvasRect').setAttribute('fill', s.paint > 0.5 ? '#6b7a6a' : '#d9c9a5');
+  $('beyond').setAttribute('opacity', (0.25 + 0.75 * s.live).toFixed(2));
+  drawSoundCursor(t);
+}
+const slider = $('t');
+slider.max = T.toFixed(2);
+slider.addEventListener('input', () => { stop(); draw(+slider.value); });
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { stop(); slider.value = b.dataset.go; draw(+b.dataset.go); }));
+let raf = 0, last = 0;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stop() { cancelAnimationFrame(raf); raf = 0; $('play').setAttribute('aria-pressed', 'false'); }
+function tick(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; let t = tNow + dt; if (t >= T) t = 0; slider.value = t; draw(t); raf = requestAnimationFrame(tick); }
+$('play').addEventListener('click', () => { if (raf) return stop(); $('play').setAttribute('aria-pressed', 'true'); last = performance.now(); raf = requestAnimationFrame(tick); });
+
+/* Weighted scroll simulation */
+{
+  const svg = $('ease'), W = 520, H = 260, L = 44, R = 16, TOP = 16, B = 34;
+  const sim = (rate, cap) => { let c = 0; const out = []; for (let i = 0; i <= 240; i++) { out.push(c); const dt = 1 / 60, was = c; c += (10 - c) * (1 - Math.exp(-dt * rate)); if (Math.abs(c - was) > cap * dt) c = was + cap * dt; } return out; };
+  const lines = [{ n: 'Hall (rate 4)', d: sim(4, Infinity), c: '#a49a88' }, { n: 'Films (2.3, max 3.4×)', d: sim(2.3, 3.4), c: '#8fbcf0' }];
+  const x = (i) => L + (W - L - R) * i / 240, y = (v) => TOP + (H - TOP - B) * (1 - v / 10);
+  let h = `<line x1="${L}" y1="${y(10)}" x2="${W - R}" y2="${y(10)}" stroke="rgba(251,248,238,.35)" stroke-dasharray="4 5"/><text x="${W - R}" y="${y(10) - 6}" text-anchor="end" font-size="12" fill="rgba(251,248,238,.6)">your scroll</text>`;
+  h += `<line x1="${L}" y1="${y(0)}" x2="${W - R}" y2="${y(0)}" stroke="rgba(251,248,238,.2)"/>`;
+  for (let s = 0; s <= 4; s++) h += `<text x="${x(s * 60)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="rgba(251,248,238,.5)">${s} s</text>`;
+  for (const v of [0, 5, 10]) h += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="rgba(251,248,238,.5)">${v}</text>`;
+  lines.forEach((l, k) => { h += `<polyline fill="none" stroke="${l.c}" stroke-width="2.5" points="${l.d.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/>`; const i = k ? 95 : 30; h += `<text x="${x(i) + 8}" y="${y(l.d[i]) + (k ? 18 : -8)}" font-size="13" fill="${l.c}">${l.n}</text>`; });
+  svg.innerHTML = h;
+}
+
+/* Steps */
+const STEPS = [
+  ['Preloader', 'before Enter', 'The counter shows whichever is lower: the real download share, or an eased 4.2-second minimum. It is then smoothed by 7% each frame, so it never jumps. "Rising" changes to "Reigning" at 34 and "Falling" at 90. The variable <code>--load</code> grows the frame\'s border. At 100 the script measures the Enter button, and the frame animates its position and size into that box over 1.3 s.', 'hero3d.js 1592–1615 · style.css 225–274'],
+  ['Enter', '1.9 s, by the clock', 'The one transition timed by the clock instead of the scroll. The dark of the preloader is eaten away in blots, eased in and out, with a warm line of lamplight along the edge (see the demo below). The preloader itself turns transparent while the WebGL canvas, already painted the same colour, does the reveal.', 'hero3d.js 1489–1493, 830–837'],
+  ['The hall at rest', '0 – 0.4 s', 'Real geometry from <code>hall.js</code>: columns, niches with busts, a gilded frame, and a black marble floor that mirrors the hall because the scene is drawn a second time from below. The mouse moves the camera sideways plus a slow sine drift, and the lens shifts back 86% of that, so the wall stays put while columns and frame slide against it. The text layers drift a few pixels with the pointer too.', 'hero3d.js 1271–1302 · hall.js'],
+  ['Flight and dive', '0.4 – 9.0 s', 'Progress is counted as how many times larger the painting has grown, on a logarithmic scale, so the felt speed never breaks: one quintic curve across the hall, then a dive that speeds up until it matches the film\'s own push-in. The lens widens from 1× to 1.45×, so the camera passes through the frame instead of stopping at it. Near the frame a <b>rush</b> builds: a radial streak blur with red and blue drifting apart at the edges. It shows only while you are actually scrolling.', 'hero3d.js 1206–1228, 1280–1291, 1378–1386'],
+  ['The painting comes alive', 'end of the dive', 'Each early film frame is laid over the canvas at its measured rectangle, then revealed with the blot technique, starting from where the camera is heading. The painted part outside the edge turns slightly dull and yellow, like old varnish, so you can see where paint ends and life begins.', 'hero3d.js 103–115, 292–317, 1223–1224'],
+  ['The three films', '9.0 – 43.3 s', 'The storm, the mist and the moon are footage in the films; the engine scrubs them, it doesn\'t generate them. Between frames it blends frame i into i + 1, so slow scrolling looks continuous. Where two clips meet the film plays faster, so the camera doesn\'t seem to stop and start. On portrait screens the picture slides sideways to keep the subject in view: the elephant, the headless statue, the column.', 'hero3d.js 78–88, 1230–1236, 1331–1357'],
+  ['Way out', '43.3 – 48.8 s', 'The last frame of film 3 freezes and lines up exactly with the <i>Desolation</i> painting. While it is still small on screen, where nobody can tell the two apart, it cross-fades into it. The camera takes over at the speed the film was pulling back and rolls to a stop, flying low over the floor and up over the rope. The ruin is the same hall with the lamps down and the light cooler.', 'hero3d.js 1237–1243 · hall.js 518–530'],
+  ['Texts, card and rail', 'whole timeline', 'The engine only adds or removes <code>is-on</code> at playhead positions set in <code>content3d.js</code>. CSS does the motion: a 600 ms fade, and titles rising 14 units over 900 ms. The rail\'s progress line is a <code>--p</code> variable set from the playhead.', 'content3d.js · style.css 121–175'],
+  ['Rebuild and loop', '55.2 – 60.7 s', '<i>Desolation</i> turns back into <i>The Consummation</i> from the centre outward behind a ragged edge. Then the lamps come back up, the fog returns and a glow briefly pulses. When the playhead reaches the end, the page jumps back to the top; the last frame matches the first, so you can\'t see the jump.', 'hero3d.js 1247–1251, 1182'],
+];
+$('stepList').innerHTML = STEPS.map(([h, w, p, src]) => `<div class="step"><div><h3>${h}</h3><div class="when">${w}</div></div><div><p>${p}</p><div class="src">${src}</div></div></div>`).join('');
+
+const FILMSTEPS = [
+  ['Decoded on demand', 'For the frame it needs, the engine cuts that frame\'s bytes out of the file and decodes them with <code>createImageBitmap</code> into a GPU texture. It asks for up to 8 frames ahead, at most 5 at a time.'],
+  ['A memory budget', 'Decoded frames are kept up to about 340 MB on a computer, 200 MB on a tablet and 90 MB on a phone. The oldest go first, never the ones on screen.'],
+  ['Never a step back', 'If the exact frame isn\'t ready, the engine shows the nearest frame already passed, never one further ahead. When the right frame arrived, the film would otherwise jump backwards. At high speed it skips in-between frames.'],
+  ['Next chapter ready early', '36 frames before a chapter ends, the first frames of the next film are decoded; scrolling backwards, the previous film\'s last frames. A chapter never begins on an empty picture.'],
+];
+$('filmList').innerHTML = FILMSTEPS.map(([h, p]) => `<div class="step"><div><h3>${h}</h3></div><div><p>${p}</p></div></div>`).join('');
+
+/* Sound chart */
+const snd = $('snd'), SW = 1000, SH = 220, SL = 30, SR = 10, ST = 14, SB = 40;
+const sx = (t) => SL + (SW - SL - SR) * t / T, sy = (v) => ST + (SH - ST - SB) * (1 - v);
+{
+  let h = SEGS.map((g) => `<rect x="${sx(g.start)}" y="${SH - SB + 8}" width="${sx(g.start + g.dur) - sx(g.start) - 1}" height="8" fill="${g.col}"/>`).join('');
+  h += SEGS.filter((g) => g.dur > 4).map((g) => `<text x="${(sx(g.start) + sx(g.start + g.dur)) / 2}" y="${SH - 6}" text-anchor="middle" font-size="12" fill="rgba(251,248,238,.55)">${g.name.replace(/^.* · /, '')}</text>`).join('');
+  h += `<line x1="${SL}" y1="${sy(0)}" x2="${SW - SR}" y2="${sy(0)}" stroke="rgba(251,248,238,.2)"/>`;
+  for (const k of TRACKS) {
+    const pts = [[0, level(k.pts, 0)], ...k.pts, [T, level(k.pts, T)]];
+    h += `<polyline fill="none" stroke="${k.col}" stroke-width="2.5" points="${pts.map(([t, v]) => sx(t).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ')}"/>`;
+  }
+  const lab = [[TRACKS[0], at('ch1', 2)], [TRACKS[1], at('ch2', 4)], [TRACKS[2], at('ch3', 9)]];
+  for (const [k, t] of lab) h += `<text x="${sx(t)}" y="${sy(level(k.pts, t)) - 8}" font-size="13" fill="${k.col}" text-anchor="middle">${k.name}</text>`;
+  h += `<line id="sc" y1="${ST}" y2="${SH - SB}" stroke="#fbf8ee" stroke-width="1.5"/>`;
+  snd.innerHTML = h;
+}
+function drawSoundCursor(t) { const l = document.getElementById('sc'); if (l) { l.setAttribute('x1', sx(t)); l.setAttribute('x2', sx(t)); } }
+
+/* Images for the demos */
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+
+/* Blot reveal */
+const bc = $('blot'), bx = bc.getContext('2d'), BW = bc.width, BH = bc.height;
+function noise2(seed) {   // value noise on a grid, smoothly interpolated
+  const G = 64, g = new Float32Array(G * G); let s = seed;
+  for (let i = 0; i < g.length; i++) { s = (s * 16807) % 2147483647; g[i] = s / 2147483647; }
+  return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = smooth(x - xi), fy = smooth(y - yi), w = (a, b) => g[((b & 63) * G) + (a & 63)];
+    return lerp(lerp(w(xi, yi), w(xi + 1, yi), fx), lerp(w(xi, yi + 1), w(xi + 1, yi + 1), fx), fy); };
+}
+const nA = noise2(7), nB = noise2(31), asp = BW / BH, diag = Math.hypot(asp, 1);
+const base = new Float32Array(BW * BH);
+for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) {
+  const mx = (i / BW - 0.5) * asp, my = j / BH - 0.5;
+  const cloud = nA(mx * 4 + 3, my * 4 + 3) * 0.72 + nB(mx * 16 + 1, my * 16 + 1) * 0.28;
+  base[j * BW + i] = Math.hypot(mx, my) / diag * 1.26 + cloud * 0.62;
+}
+let pxA = null, pxB = null;
+const grab = (img) => { const c = document.createElement('canvas'); c.width = BW; c.height = BH; const x = c.getContext('2d'); const r = Math.max(BW / img.width, BH / img.height), w = img.width * r, h = img.height * r; x.drawImage(img, (BW - w) / 2, (BH - h) / 2, w, h); return x.getImageData(0, 0, BW, BH).data; };
+const out = bx.createImageData(BW, BH);
+function drawBlot(v) {
+  $('lvOut').textContent = v.toFixed(2);
+  if (!pxA) return;
+  const lvl = lerp(0.13, 1.13, v), on = sstep(0, 0.25, v) * (1 - sstep(0.75, 1, v)), o = out.data;
+  for (let k = 0; k < BW * BH; k++) {
+    const e = base[k] - lvl, live = 1 - sstep(0, 0.006, e), p = k * 4;
+    const rim = on * (0.6 * Math.exp(-Math.max(e, 0) / 0.007) + 0.26 * Math.exp(-Math.max(e, 0) / 0.05)) * (1 - live);
+    for (let c = 0; c < 3; c++) { const tint = [1, 0.66, 0.34][c]; o[p + c] = lerp(pxA[p + c], pxB[p + c], live) + 255 * rim * tint; }
+    o[p + 3] = 255;
+  }
+  bx.putImageData(out, 0, 0);
+}
+$('lv').addEventListener('input', () => { blotStop(); drawBlot(+$('lv').value); });
+let braf = 0;
+function blotStop() { cancelAnimationFrame(braf); braf = 0; }
+$('blotPlay').addEventListener('click', () => {
+  blotStop(); const t0 = performance.now();
+  const step = (now) => { const a = clamp((now - t0) / 1900), v = a < 0.5 ? 2 * a * a : 1 - ((-2 * a + 2) ** 2) / 2; $('lv').value = v; drawBlot(v); if (a < 1) braf = requestAnimationFrame(step); };
+  if (reduce) { $('lv').value = 1; drawBlot(1); } else braf = requestAnimationFrame(step);
+});
+
+/* Film on the painting */
+const FIP = [[0, 0.9847, 0.0023, 0.0123, 1.0156, 1.0102], [4, 0.9921, 0.0067, 0.0217, 1.0080, 1.0027], [8, 1.0051, 0.0134, 0.0354, 0.9949, 0.9897], [12, 1.0243, 0.0224, 0.0534, 0.9763, 0.9712], [16, 1.0500, 0.0336, 0.0756, 0.9523, 0.9473], [20, 1.0832, 0.0471, 0.1020, 0.9232, 0.9183], [24, 1.1247, 0.0626, 0.1325, 0.8891, 0.8844], [28, 1.1756, 0.0798, 0.1667, 0.8506, 0.8461], [32, 1.2374, 0.0987, 0.2045, 0.8081, 0.8039], [36, 1.3119, 0.1188, 0.2456, 0.7623, 0.7583], [40, 1.4011, 0.1398, 0.2895, 0.7137, 0.7100], [42, 1.4521, 0.1506, 0.3125, 0.6886, 0.6850], [44, 1.5079, 0.1614, 0.3361, 0.6632, 0.6597]];
+const fip = (p) => { let i = 1; while (i < FIP.length - 1 && FIP[i][0] < p) i++; const a = FIP[i - 1], b = FIP[i], k = clamp((p - a[0]) / (b[0] - a[0])); return [1, 2, 3, 4, 5].map((j) => lerp(a[j], b[j], k)); };
+const ra = $('regA'), rax = ra.getContext('2d'), rb = $('regB'), rbx = rb.getContext('2d');
+let paint = null;
+function drawReg(p) {
+  const [z, l, t, w, h] = fip(p);
+  $('frOut').textContent = String(p); $('zOut').textContent = z.toFixed(2);
+  if (!paint) return;
+  const W = ra.width, H = ra.height;
+  rax.drawImage(paint, 0, 0, W, H);
+  rax.fillStyle = 'rgba(15,11,8,.55)'; rax.fillRect(0, 0, W, H);
+  const r = [l * W, t * H, w * W, h * H];
+  rax.drawImage(paint, Math.max(0, l) * paint.width, Math.max(0, t) * paint.height, Math.min(1, w) * paint.width, Math.min(1, h) * paint.height, Math.max(0, r[0]), Math.max(0, r[1]), Math.min(W, r[2]), Math.min(H, r[3]));
+  rax.strokeStyle = '#8fbcf0'; rax.lineWidth = 3; rax.strokeRect(r[0], r[1], r[2], r[3]);
+  rbx.drawImage(paint, l * paint.width, t * paint.height, w * paint.width, h * paint.height, 0, 0, rb.width, rb.height);
+}
+$('fr').addEventListener('input', () => drawReg(+$('fr').value));
+
+draw(4.3); drawBlot(0.45); drawReg(24);
+Promise.all([load('desolation-thumb.webp'), load('consummation-thumb.webp')]).then(([d, c]) => {
+  if (d && c) { pxA = grab(d); pxB = grab(c); drawBlot(+$('lv').value); }
+  if (c) { paint = c; drawReg(+$('fr').value); }
+});
+
+/* Assets */
+const ASSETS = [
+  ['HD films', 'film/ch1–ch3-3d-hd.bin · computers and tablets', 48665208, '#8fbcf0'],
+  ['720p films', 'film/ch1–ch3-3d-720.bin · phones', 25826140, '#7f9fc4'],
+  ['Hall', 'hall/ · the two hanging paintings, floor, marble, plaster, frame, bust model and maps; plate*.webp only with ?hall=photo', 4696100, '#a49a88'],
+  ['Key frames', 'frames/01–13.webp · stills; no page loads them', 3886682, '#5d6873'],
+  ['Sound', 'audio/noon, storm, night.m4a · ambient loops', 2503761, '#e8c98f'],
+  ['Paintings', 'paintings/ · three canvases and thumbnails for the card, rail and overlay', 864144, '#d0603f'],
+  ['three.js r186', 'js/vendor/three.module.min.js + licence', 743269, '#b8ad99'],
+  ['Fonts', 'fonts/ · Cormorant Unicase 400/500, Geist 300/400/500, Geist Mono (unused), licences', 142302, '#b8ad99'],
+  ['Share image and cursor', 'og.jpg · ui/cursor-cross.svg', 139331, '#b8ad99'],
+];
+const maxA = ASSETS[0][2];
+const mb = (b) => b >= 1e6 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+$('assetList').innerHTML = ASSETS.map(([n, d, b, c]) => `<div class="a"><span><b>${n}</b><small>${d}</small></span><span class="bar"><i style="width:${Math.max(0.6, b / maxA * 100).toFixed(2)}%;background:${c}"></i></span><em>${mb(b)}</em></div>`).join('');
+}
+</script>
+</body>
+</html>
